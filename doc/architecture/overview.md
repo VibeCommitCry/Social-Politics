@@ -1,6 +1,6 @@
 # Architecture overview
 
-**PolitiConnect** lets ordinary citizens follow Dutch national politics. The main question it answers is "how did my party vote, and on what". Search is out of scope for v1.
+**PolitiConnect** lets ordinary citizens follow Dutch national politics. The main question it answers is "how did my party vote, and on what".
 
 | Part | Document |
 |---|---|
@@ -8,7 +8,7 @@
 | Frontend | [frontend.md](frontend.md) |
 | Docker | [docker.md](docker.md) |
 
-See also the [roadmap](../use-case/ROADMAP.md) and the [project handover](Project-handover.md) (parts of it are stale, so check the code before trusting it).
+See also the [project overview](../use-case/Project-Overview.md).
 
 ## Commands
 
