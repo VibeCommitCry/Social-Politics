@@ -18,11 +18,11 @@ Command (src/Command/Sync*Command.php, app:sync:<entity>)
   → Importer::import() → Repository::saveDtoAsEntity()   (DTO → entity, persist, flush + clear)
 ```
 
-- **Field enums** (`src/Enum/*Field.php`) map PHP names to Dutch OData property names. The `Endpoint` case holds the OData entity set name (`Besluit`, `Stemming`, `Fractie`, `Zaak`). Filters and DTOs always go through these enums and never hard-code property strings.
+- **Field enums** (`src/Enum/*Field.php`) map PHP names to Dutch OData property names. The `Endpoint` case holds the OData entity set name (`Besluit`, `Stemming`, `Fractie`, `Zaak`, `Commissie`). Filters and DTOs always go through these enums and never hard-code property strings.
 - Implementations of `ImporterInterface` are auto-tagged through `#[AutoconfigureTag]` on the interface, so adding a new importer class is enough to register it.
 - The HTTP clients are scoped clients (`goverment_odata_api.client`, `goverment_syncfeed_api.client`) defined in `config/packages/framework.yaml` and wired up in `config/services.yaml`. `XmlProvider` (SyncFeed) exists but no command uses it yet.
 
-Entity mapping (Dutch name → class): Besluit → `Decision`, Stemming → `Vote`, Fractie → `Fraction`, Zaak → `GovermentCase`. The many-to-many link between Zaak and Besluit uses the `GovermentCaseDecision` pivot entity (composite key). "Goverment" is a consistent typo across the codebase. Keep it so names stay consistent.
+Entity mapping (Dutch name → class): Besluit → `Decision`, Stemming → `Vote`, Fractie → `Fraction`, Zaak → `GovermentCase`, Commissie → `Committee`. The many-to-many link between Zaak and Besluit uses the `GovermentCaseDecision` pivot entity (composite key). "Goverment" is a consistent typo across the codebase. Keep it so names stay consistent.
 
 ## Rules and decisions (don't re-litigate)
 

@@ -6,12 +6,14 @@ namespace App\Tests\Support;
 
 use App\Api\Odata\Provider\ApiProvider;
 use App\Import\ActivityImporter;
+use App\Import\CommitteeImporter;
 use App\Import\AgendaPointImporter;
 use App\Import\DecisionImporter;
 use App\Import\FractionImporter;
 use App\Import\GovermentCaseImporter;
 use App\Import\VoteImporter;
 use App\Repository\ActivityRepository;
+use App\Repository\CommitteeRepository;
 use App\Repository\AgendaPointRepository;
 use App\Repository\DecisionRepository;
 use App\Repository\FractionRepository;
@@ -107,7 +109,11 @@ abstract class DatabaseTestCase extends KernelTestCase
         $agendaPoints = $this->repository(\App\Entity\AgendaPoint::class);
         \assert($agendaPoints instanceof AgendaPointRepository);
 
+        $committees = $this->repository(\App\Entity\Committee::class);
+        \assert($committees instanceof CommitteeRepository);
+
         return new ImporterService([
+            new CommitteeImporter($committees),
             new ActivityImporter($activities),
             new AgendaPointImporter($agendaPoints),
             new DecisionImporter($decisions, $caseDecisions),

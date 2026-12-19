@@ -17,7 +17,7 @@ See also the [project overview](../use-case/Project-Overview.md).
 Run these from `Backend/`, either inside the container or on the host (port 3308).
 
 ```sh
-php bin/console app:sync:all                  # fraction → case → decision → agendapoint → activity → vote
+php bin/console app:sync:all                  # committee → activity → agendapoint → decision → case → vote → fraction
 php bin/console app:sync:decision --top=250 --max=500
 php bin/console app:sync:vote --decision-limit=100
 php bin/console make:migration                # review the generated diff before applying

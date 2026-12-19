@@ -61,8 +61,12 @@ class Activity
     #[ORM\Column(type: 'string', nullable: true)]
     private ?string $leadCommitteeShortName = null;
 
+    #[ORM\ManyToOne(targetEntity: Committee::class)]
+    #[ORM\JoinColumn(name: 'lead_committee_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Committee $leadCommittee = null;
+
     #[ORM\Column(type: 'guid', nullable: true)]
-    private ?string $leadCommitteeId = null;
+    private ?string $leadCommitteeSourceId = null;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $requestDate = null;
@@ -277,14 +281,25 @@ class Activity
         return $this;
     }
 
-    public function getLeadCommitteeId(): ?string
+    public function getLeadCommittee(): ?Committee
     {
-        return $this->leadCommitteeId;
+        return $this->leadCommittee;
     }
 
-    public function setLeadCommitteeId(?string $leadCommitteeId): static
+    public function setLeadCommittee(?Committee $leadCommittee): static
     {
-        $this->leadCommitteeId = $leadCommitteeId;
+        $this->leadCommittee = $leadCommittee;
+        return $this;
+    }
+
+    public function getLeadCommitteeSourceId(): ?string
+    {
+        return $this->leadCommitteeSourceId;
+    }
+
+    public function setLeadCommitteeSourceId(?string $leadCommitteeSourceId): static
+    {
+        $this->leadCommitteeSourceId = $leadCommitteeSourceId;
         return $this;
     }
 

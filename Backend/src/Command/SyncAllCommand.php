@@ -25,6 +25,7 @@ class SyncAllCommand extends Command
         }
 
         $order = [
+            'app:sync:committee', // committees referenced by the synced activities
             'app:sync:activity',  // activities referenced by the synced agenda points (vote dates)
             'app:sync:agendapoint', // agenda points referenced by the synced decisions
             'app:sync:decision',  // pulls remaining Besluit not attached to any Zaak

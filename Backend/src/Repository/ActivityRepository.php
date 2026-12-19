@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Dto\ActivityDto;
 use App\Entity\Activity;
 use App\Entity\AgendaPoint;
+use App\Entity\Committee;
 use App\Interface\DtoInterface;
 use App\Interface\ImportDtoInterface;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -50,7 +51,13 @@ class ActivityRepository extends ServiceEntityRepository implements ImportDtoInt
         $activity->setLeadCommitteeName($dto->leadCommitteeName);
         $activity->setLeadCommitteeAbbreviation($dto->leadCommitteeAbbreviation);
         $activity->setLeadCommitteeShortName($dto->leadCommitteeShortName);
-        $activity->setLeadCommitteeId($dto->leadCommitteeId);
+        // find() instead of getReference(): an activity whose committee is not synced is still kept.
+        $activity->setLeadCommitteeSourceId($dto->leadCommitteeId);
+        $activity->setLeadCommittee(
+            $dto->leadCommitteeId === null
+            ? null
+            : $this->getEntityManager()->find(Committee::class, $dto->leadCommitteeId)
+        );
         $activity->setRequestDate($dto->requestDate);
         $activity->setFirstExtensionRequestDate($dto->firstExtensionRequestDate);
         $activity->setFirstExtensionNoticeDate($dto->firstExtensionNoticeDate);
