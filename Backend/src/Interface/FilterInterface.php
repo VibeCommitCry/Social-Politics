@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Interface;
 
+/**
+ * @template-covariant T of DtoInterface
+ */
 interface FilterInterface
 {
     /**
@@ -13,10 +16,11 @@ interface FilterInterface
 
     public function endpoint(): string;
 
-    /**
-     * @return list<string>
-     */
-    public function buildConditions(): array;
 
     public function withSkip(): bool;
+
+    /**
+     * @return class-string<T>
+     */
+    public function dtoClass(): string;
 }

@@ -7,6 +7,7 @@ namespace App\Command;
 use App\Api\Odata\Filter\AgendaPointFilter;
 use App\Dto\AgendaPointDto;
 use App\Interface\OdataInterface;
+use App\Repository\ActivityRepository;
 use App\Repository\DecisionRepository;
 use App\Service\ImporterService;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -35,6 +36,7 @@ final class SyncAgendaPointCommand extends Command
         $this
             ->addOption('top', null, InputOption::VALUE_REQUIRED, 'Page size', 250)
             ->addOption('max', null, InputOption::VALUE_REQUIRED, 'Maximum total records to sync in this run', 500);
+
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -57,7 +59,7 @@ final class SyncAgendaPointCommand extends Command
                 // Ordered by Id so $skip pagination is stable.
                 $filter = new AgendaPointFilter(top: $top, withSkip: true, room: 'Tweede Kamer', ids: $batch);
 
-                foreach ($this->apiProvider->search($filter, self::DTOCLASS) as $dto) {
+                foreach ($this->apiProvider->search($filter) as $dto) {
                     $importer->import($dto);
                     $count++;
 

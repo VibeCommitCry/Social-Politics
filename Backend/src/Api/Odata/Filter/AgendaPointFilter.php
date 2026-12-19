@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Api\Odata\Filter;
 
+use App\Dto\AgendaPointDto;
 use App\Enum\ActivityField;
 use App\Enum\AgendaPointField;
 use App\Interface\FilterInterface;
 
+/**
+ * @implements FilterInterface<AgendaPointDto>
+ */
 final class AgendaPointFilter implements FilterInterface
 {
     public function __construct(
@@ -26,46 +30,22 @@ final class AgendaPointFilter implements FilterInterface
 
     public function toQueryParams(): array
     {
-        $params = [
-            '$top' => $this->top,
-            '$orderby' => AgendaPointField::Id->value . ' asc',
-        ];
-
-        $conditions = $this->buildConditions();
-
-        if ($conditions !== []) {
-            $params['$filter'] = implode(' and ', $conditions);
-        }
-
-        return $params;
-    }
-
-    public function buildConditions(): array
-    {
-        $conditions = [];
-
-        if (!$this->includeDeleted) {
-            $conditions[] = AgendaPointField::Deleted->value . ' eq false';
-        }
-
-        if ($this->room !== null) {
-            $conditions[] = sprintf(
-                "%s/%s eq '%s'",
-                AgendaPointField::Activity->value,
-                ActivityField::Room->value,
-                str_replace("'", "''", $this->room)
-            );
-        }
-
-        if ($this->ids !== []) {
-            $conditions[] = sprintf('%s in (%s)', AgendaPointField::Id->value, implode(',', $this->ids));
-        }
-
-        return $conditions;
+        return new ODataQueryBuilder()
+            ->top($this->top)
+            ->orderByAsc(AgendaPointField::Id)
+            ->equalsBool(AgendaPointField::Deleted, $this->includeDeleted ? null : false)
+            ->equalsStringVia(AgendaPointField::Activity, ActivityField::Room, $this->room)
+            ->inGuids(AgendaPointField::Id, $this->ids)
+            ->build();
     }
 
     public function withSkip(): bool
     {
         return $this->withSkip;
+    }
+
+    public function dtoClass(): string
+    {
+        return AgendaPointDto::class;
     }
 }

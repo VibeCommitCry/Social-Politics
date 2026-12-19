@@ -31,7 +31,9 @@ final class SyncDecisionCommand extends Command
     {
         $this
             ->addOption('top', null, InputOption::VALUE_REQUIRED, 'Page size', 250)
-            ->addOption('max', null, InputOption::VALUE_REQUIRED, 'Maximum total records to sync in this run', 500);
+            ->addOption('max', null, InputOption::VALUE_REQUIRED, 'Maximum total records to sync in this run', 500)
+            ->addOption('since', null, InputOption::VALUE_REQUIRED, 'Only sync records on or after this date (YYYY-MM-DD)', null);
+
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -47,7 +49,7 @@ final class SyncDecisionCommand extends Command
 
         try {
             $count = 0;
-            foreach ($this->apiProvider->search($filter, self::DTOCLASS) as $dto) {
+            foreach ($this->apiProvider->search($filter) as $dto) {
                 $importer->import($dto);
                 $count++;
 

@@ -11,10 +11,10 @@ interface OdataInterface
     /**
      * @template T of DtoInterface
      *
-     * @param class-string<T> $dto
+     * @param FilterInterface<T> $filter
      *
      * @return Generator<int, T>
      */
-    public function search(FilterInterface $filter, string $dto): Generator;
+    public function search(FilterInterface $filter): Generator;
 
 }

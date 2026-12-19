@@ -14,12 +14,12 @@ final class ActivityFilterTest extends TestCase
         self::assertSame('Activiteit', new ActivityFilter()->endpoint());
     }
 
-    public function testDefaultsExcludeDeletedAndOrderById(): void
+    public function testDefaultsExcludeDeletedAndOrderByDate(): void
     {
         $params = new ActivityFilter()->toQueryParams();
 
         self::assertSame('Verwijderd eq false', $params['$filter']);
-        self::assertSame('Id asc', $params['$orderby']);
+        self::assertSame('Datum asc', $params['$orderby']);
         self::assertSame(250, $params['$top']);
     }
 
@@ -47,6 +47,15 @@ final class ActivityFilterTest extends TestCase
         $filter = new ActivityFilter(ids: ['a-1', 'a-2'])->toQueryParams()['$filter'];
 
         self::assertSame('Verwijderd eq false and Id in (a-1,a-2)', $filter);
+    }
+
+    public function testSinceIsRenderedAsUnquotedUtcDate(): void
+    {
+        $since = new \DateTimeImmutable('2026-01-01', new \DateTimeZone('Europe/Amsterdam'));
+
+        $filter = new ActivityFilter(since: $since)->toQueryParams()['$filter'];
+
+        self::assertSame('Datum ge 2025-12-31T23:00:00Z and Verwijderd eq false', $filter);
     }
 
     public function testWithSkipReflectsConstructorFlag(): void
