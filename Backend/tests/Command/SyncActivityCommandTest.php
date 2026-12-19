@@ -6,7 +6,7 @@ namespace App\Tests\Command;
 
 use App\Command\SyncActivityCommand;
 use App\Entity\Activity;
-use App\Service\SyncRunner;
+use App\Service\SyncService;
 use App\Tests\Support\DatabaseTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -44,7 +44,7 @@ final class SyncActivityCommandTest extends DatabaseTestCase
     {
         return new CommandTester(new SyncActivityCommand(
             new \DateTimeImmutable('2026-01-01'),
-            new SyncRunner($this->apiProvider($responses, $requests), $this->importerService()),
+            new SyncService($this->apiProvider($responses, $requests), $this->importerService()),
         ));
     }
 

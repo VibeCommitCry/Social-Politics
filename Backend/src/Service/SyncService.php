@@ -10,7 +10,7 @@ use App\Interface\OdataInterface;
 use App\Service\ImporterService;
 use Symfony\Component\Console\Output\OutputInterface;
 
-final class SyncRunner
+final class SyncService
 {
     public function __construct(
         private OdataInterface $apiProvider,
