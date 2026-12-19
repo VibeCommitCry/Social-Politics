@@ -15,7 +15,7 @@
         "symfony/flex": "^2.11",
         "symfony/framework-bundle": "8.1.*",
         "symfony/http-client": "8.1.*",
-        "symfony/runtime": "8.1.*",
+        "symfony/runtime": "8.2.*",
         "symfony/yaml": "8.1.*"
     },
     "require-dev": {
