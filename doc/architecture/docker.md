@@ -4,7 +4,7 @@
 
 | Service | Image | Host port | Role |
 |---|---|---|---|
-| `backend` | built from `Backend/dockerfile`, target `development` (PHP 8.5 FPM) | none | runs the Symfony app |
+| `backend` | built from `Backend/dockerfile`, target `development` (PHP 8.4 FPM) | none | runs the Symfony app |
 | `nginx` | `nginx:alpine` | 8080 | serves `Backend/public`, passes PHP to `backend` |
 | `db` | `mysql:26.7` | 3308 | database `politiconnect` |
 
