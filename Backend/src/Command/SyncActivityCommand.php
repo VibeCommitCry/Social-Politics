@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Api\Odata\Filter\ActivityFilter;
-use App\Service\SyncRunner;
+use App\Service\SyncService;
 use DateTimeImmutable;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -20,7 +20,7 @@ final class SyncActivityCommand extends Command
 
     public function __construct(
         private DateTimeImmutable $since,
-        private SyncRunner $syncRunner
+        private SyncService $SyncService
     ) {
         parent::__construct();
     }
@@ -49,7 +49,7 @@ final class SyncActivityCommand extends Command
         );
 
         try {
-            $count = $this->syncRunner->run($filter, $this->intOption($input, 'max') ?? 500, $output);
+            $count = $this->SyncService->run($filter, $this->intOption($input, 'max') ?? 500, $output);
             $output->writeln("Activity sync done. {$count} total.");
         } catch (\Throwable $e) {
             $output->writeln('<error>Activity sync failed: ' . $e->getMessage() . '</error>');
