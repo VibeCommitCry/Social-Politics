@@ -7,6 +7,7 @@ namespace App\Tests\Command;
 use App\Command\SyncDecisionCommand;
 use App\Entity\Decision;
 use App\Tests\Support\DatabaseTestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -58,6 +59,50 @@ final class SyncDecisionCommandTest extends DatabaseTestCase
         self::assertSame(3, $this->em->getRepository(Decision::class)->count([]));
         self::assertCount(1, $requests);
         self::assertStringContainsString('Reached max of 3', $tester->getDisplay());
+    }
+
+    public function testSinceOptionFiltersOnModificationDateOnEveryPage(): void
+    {
+        $requests = [];
+        $command = new SyncDecisionCommand(
+            $this->apiProvider([self::decisions(2), []], $requests),
+            $this->importerService(),
+        );
+        $tester = new CommandTester($command);
+        $tester->execute(['--top' => 2, '--since' => '2026-06-01']);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertCount(2, $requests);
+        foreach ($requests as $request) {
+            // Midnight in Amsterdam, sent as UTC.
+            self::assertStringContainsString('GewijzigdOp ge 2026-05-31T22:00:00Z', $request['$filter']);
+        }
+    }
+
+    public function testWithoutSinceOptionThereIsNoDateCondition(): void
+    {
+        $requests = [];
+        $command = new SyncDecisionCommand($this->apiProvider([[]], $requests), $this->importerService());
+        new CommandTester($command)->execute([]);
+
+        self::assertCount(1, $requests);
+        self::assertStringNotContainsString('GewijzigdOp ge', $requests[0]['$filter']);
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['yesterday'])]
+    #[TestWith(['01-06-2026'])]
+    #[TestWith(['2026-02-30'])]
+    public function testInvalidSinceOptionIsRejectedWithoutRequests(string $since): void
+    {
+        $requests = [];
+        $command = new SyncDecisionCommand($this->apiProvider([[]], $requests), $this->importerService());
+        $tester = new CommandTester($command);
+        $tester->execute(['--since' => $since]);
+
+        self::assertSame(Command::INVALID, $tester->getStatusCode());
+        self::assertSame([], $requests);
+        self::assertStringContainsString('YYYY-MM-DD', $tester->getDisplay());
     }
 
     public function testApiErrorReturnsFailureAndImportsNothing(): void

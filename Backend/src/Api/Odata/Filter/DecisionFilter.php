@@ -20,6 +20,7 @@ final class DecisionFilter implements FilterInterface
         public readonly bool $withSkip = false,
         /** @var string[] */
         private readonly array $agendaItemIds = [],
+        private readonly ?\DateTimeImmutable $modifiedSince = null,
     ) {}
 
     public function endpoint(): string
@@ -32,6 +33,7 @@ final class DecisionFilter implements FilterInterface
         return new ODataQueryBuilder()
             ->top($this->top)
             ->orderByDesc(DecisionField::ModifiedOn)
+            ->onOrAfter(DecisionField::ModifiedOn, $this->modifiedSince)
             ->equalsBool(DecisionField::Deleted, $this->includeDeleted ? null : false)
             ->equalsGuid(DecisionField::AgendaItemId, $this->agendaItemId)
             ->inGuids(DecisionField::AgendaItemId, $this->agendaItemIds)
