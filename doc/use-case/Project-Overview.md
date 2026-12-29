@@ -94,7 +94,7 @@ PolitiConnect regularly copies this record and presents it. It never edits, corr
 
 **Party members.** Show the members of parliament who belong to a party, so users can see who represents it. This shows who is in the party; it does not track how individual members vote.
 
-**Party members activity** Show the members of parliament activities, so users can see how active party members are. This shows members of parliament that are lacking in effort.
+**Party members activity** Show the members of parliament activities, so users can see how active party members are. It shows the figures without judging them.
 
 **A party's voting pattern per subject.** Show how a party tends to vote on a subject, for example how often it voted in favour of decisions in a certain policy area. Subjects come from the official record only, never from labels the app makes up.
 

@@ -1,12 +1,12 @@
 # Docker
 
-`docker-compose.yml` runs three services on the `Social-Politics` network. Commands are in the [overview](overview.md#docker).
+`docker-compose.yml` runs three services on the `Social-Politics` network. Commands are in [commands.md](../commands.md#docker).
 
 | Service | Image | Host port | Role |
 |---|---|---|---|
 | `backend` | built from `Backend/dockerfile`, target `development` (PHP 8.4 FPM) | none | runs the Symfony app |
 | `nginx` | `nginx:alpine` | 8080 | serves `Backend/public`, passes PHP to `backend` |
-| `db` | `mysql:26.7` | 3308 | database `politiconnect` |
+| `db` | `mysql` | 3308 | database `politiconnect` |
 
 - **Startup order:** `db` must be healthy before `backend` starts, and `backend` before `nginx`.
 - **Entrypoint** (`Backend/docker-entrypoint.sh`): installs Composer packages if `vendor/` is missing, waits for the DB, then runs the migrations.
