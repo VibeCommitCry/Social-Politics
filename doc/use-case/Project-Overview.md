@@ -78,7 +78,7 @@ Opening a card shows the case page: title, official text, subject, who submitted
 
 ### 4.3 Take part: your subjects and your opinion
 
-**The idea.** Users can choose the subjects they care about, based on parliament's own committees (such as finance, climate or education), so the app shows what is relevant to them first. Users can also say whether they agree or disagree with a decision. Poll results are visible to everyone, shown next to the official outcome, and a user sees the result only after giving their own answer.
+**The idea.** Users can choose the subjects they care about, based on parliament's own committees (such as finance, climate or education), so the app shows what is relevant to them first. Users can also say whether they agree or disagree with a motion or bill that has been voted on. Poll results are visible to everyone, shown next to the official outcome, and a user sees the result only after giving their own answer.
 
 **The why and purpose.** Following politics is more engaging when it is about the things you care about and when you can react to it. Using parliament's committees as subjects keeps the choice official and neutral: the user decides what matters to them, not the app. The polls give people a voice and let everyone see how the public view compares with what parliament actually decided.
 
@@ -88,7 +88,7 @@ Opening a card shows the case page: title, official text, subject, who submitted
 - A view of where public opinion and parliament agree or differ.
 - Showing results only after you answer keeps them from steering your opinion.
 
-**Privacy.** Saved opinions on decisions are political opinions, which the GDPR treats as especially sensitive. How they are protected must be designed before this is built.
+**Privacy.** Saved opinions on motions and bills are political opinions, which the GDPR treats as especially sensitive. How they are protected must be designed before this is built.
 
 ### 4.4 Search and filter
 
