@@ -32,6 +32,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 abstract class DatabaseTestCase extends KernelTestCase
 {
+    use TruncatesTables;
+
     protected const FRACTION_ID = '11111111-1111-4111-8111-111111111111';
     protected const DECISION_ID = '22222222-2222-4222-8222-222222222222';
     protected const AGENDA_ITEM_ID = '33333333-3333-4333-8333-333333333333';
@@ -45,7 +47,7 @@ abstract class DatabaseTestCase extends KernelTestCase
         self::bootKernel();
 
         $this->em = self::getContainer()->get('doctrine.orm.entity_manager');
-        $this->truncateAllTables();
+        $this->truncateAllTables($this->em->getConnection());
     }
 
     protected function tearDown(): void
@@ -121,19 +123,5 @@ abstract class DatabaseTestCase extends KernelTestCase
             new FractionImporter($fractions),
             new VoteImporter($votes),
         ]);
-    }
-
-    private function truncateAllTables(): void
-    {
-        $connection = $this->em->getConnection();
-        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
-
-        foreach ($connection->createSchemaManager()->listTableNames() as $table) {
-            if ($table !== 'doctrine_migration_versions') {
-                $connection->executeStatement(sprintf('TRUNCATE TABLE `%s`', $table));
-            }
-        }
-
-        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
     }
 }

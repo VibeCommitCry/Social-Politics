@@ -18,11 +18,6 @@ final class FractionController extends AbstractController
     #[Route('/fraction', name: 'Fraction with seats')]
     public function index(): JsonResponse
     {
-        $fractions = $this->fractionService->getFractionsWithSeats();
-
-        return $this->json([
-            'message' => 'Welcome to your new controller!',
-            'path' => 'src/Controller/FractionController.php',
-        ]);
+        return $this->json($this->fractionService->getFractionsWithSeats());
     }
 }
