@@ -6,8 +6,8 @@ namespace App\Command;
 
 use App\Api\Odata\Filter\DecisionFilter;
 use App\Dto\DecisionDto;
-use App\Interface\OdataInterface;
 use App\Service\ImporterService;
+use App\Service\ResumableSync;
 use DateTimeImmutable;
 use DateTimeZone;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -16,14 +16,14 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'app:sync:decision', description: 'Sync besluit from the last year via OData')]
+#[AsCommand(name: 'app:sync:decision', description: 'Sync Besluit of the current parliament via OData')]
 final class SyncDecisionCommand extends Command
 {
     use ReadsIntOptions;
 
     private const DTOCLASS = DecisionDto::class;
     public function __construct(
-        private OdataInterface $apiProvider,
+        private ResumableSync $sync,
         private ImporterService $importerService,
     ) {
         parent::__construct();
@@ -53,29 +53,30 @@ final class SyncDecisionCommand extends Command
             }
         }
 
-        $filter = new DecisionFilter(
-            top: $this->intOption($input, 'top') ?? 250,
-            withSkip: true,
-            modifiedSince: $since,
-        );
-
+        $top = $this->intOption($input, 'top') ?? 250;
         $importer = $this->importerService->importerForDto(self::DTOCLASS);
 
         try {
-            $count = 0;
-            foreach ($this->apiProvider->search($filter) as $dto) {
-                $importer->import($dto);
-                $count++;
+            $count = $this->sync->run(
+                // --since is a one-off run that leaves the remembered position alone.
+                name: $since === null ? 'decision' : null,
+                filter: fn(?DateTimeImmutable $modifiedSince, int $skip) => new DecisionFilter(
+                    top: $top,
+                    modifiedSince: $modifiedSince,
+                    activitySince: $this->sync->parliamentStart(),
+                    skip: $skip,
+                    oldestChangeFirst: true,
+                    expandCases: true,
+                ),
+                import: static function (DecisionDto $dto) use ($importer) {
+                    $importer->import($dto);
 
-                if ($count % 250 === 0) {
-                    $output->writeln("Synced {$count} cases so far...");
-                }
-
-                if ($count >= $max) {
-                    $output->writeln("Reached max of {$max}, stopping.");
-                    break;
-                }
-            }
+                    return $dto->modifiedOn;
+                },
+                max: $max,
+                output: $output,
+                modifiedSince: $since,
+            );
 
             $output->writeln("besluit sync done. {$count} total.");
         } catch (\Throwable $e) {

@@ -1,13 +1,11 @@
 services:
 
-    app.sync_since:
-            class: DateTimeImmutable
-            arguments: ['%env(SYNC_SINCE)%']
     _defaults:
         autowire: true      # Automatically injects dependencies in your services.
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
         bind:
             string $governmentApiOdataUrl: '%env(GOVERMENT_API_ODATA_URL)%'
+            string $parliamentStart: '%env(PARLIAMENT_START)%'
 
     App\:
         resource: '../src/'
@@ -21,7 +19,6 @@ services:
 
     App\Command\:
         resource: '../src/Command'
-        bind:
-             $since: '@app.sync_since'
+        # bind:
             # int $recheck: '%env(int:SYNC_RECHECK_DAYS)%'
     

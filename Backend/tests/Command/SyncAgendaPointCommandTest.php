@@ -16,32 +16,9 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class SyncAgendaPointCommandTest extends DatabaseTestCase
 {
-    private function decisionRepo(): DecisionRepository
-    {
-        $repo = $this->repository(Decision::class);
-        \assert($repo instanceof DecisionRepository);
-
-        return $repo;
-    }
-
     private static function agendaPointId(int $n): string
     {
         return sprintf('a0000000-0000-4000-8000-%012d', $n);
-    }
-
-    /**
-     * Each decision references its own agenda point, so each seeded decision is one unsynced agenda point.
-     */
-    private function seedDecisions(int $count): void
-    {
-        for ($i = 1; $i <= $count; $i++) {
-            $this->decisionRepo()->saveDtoAsEntity(new DecisionDto(
-                id: sprintf('d0000000-0000-4000-8000-%012d', $i),
-                agendaItemId: self::agendaPointId($i),
-                // Higher number = more recently modified.
-                modifiedOn: new \DateTimeImmutable('2026-01-01 +' . $i . ' minutes'),
-            ));
-        }
     }
 
     /**
@@ -68,53 +45,41 @@ final class SyncAgendaPointCommandTest extends DatabaseTestCase
     private function command(array $responses, array &$requests = []): CommandTester
     {
         return new CommandTester(new SyncAgendaPointCommand(
-            $this->apiProvider($responses, $requests),
+            $this->resumableSync($this->apiProvider($responses, $requests)),
             $this->importerService(),
-            $this->decisionRepo(),
         ));
     }
 
-    public function testWithNoDecisionsItSucceedsWithoutCallingTheApi(): void
+    public function testImportsEveryAgendaPointOfTheCurrentParliament(): void
     {
         $requests = [];
-        $tester = $this->command([], $requests);
-        $tester->execute([]);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertSame([], $requests);
-        self::assertStringContainsString('Run app:sync:decision first', $tester->getDisplay());
-    }
-
-    public function testImportsAgendaPointsReferencedByDecisions(): void
-    {
-        $this->seedDecisions(3);
-
-        $tester = $this->command([self::agendaPoints(3)]);
-        $tester->execute([]);
+        $tester = $this->command([self::agendaPoints(2), self::agendaPoints(1, 2)], $requests);
+        $tester->execute(['--top' => 2]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertSame(3, $this->em->getRepository(AgendaPoint::class)->count([]));
         self::assertStringContainsString('3 total', $tester->getDisplay());
+        self::assertCount(2, $requests);
+        self::assertStringContainsString("Activiteit/Kamer eq 'Tweede Kamer'", $requests[0]['$filter']);
+        self::assertStringContainsString('Activiteit/Datum ge 2025-11-11T23:00:00Z', $requests[0]['$filter']);
     }
 
     public function testImportedAgendaPointIsLinkedToItsDecision(): void
     {
-        $this->seedDecisions(1);
+        $decisions = $this->repository(Decision::class);
+        \assert($decisions instanceof DecisionRepository);
+        $decisions->saveDtoAsEntity(new DecisionDto(id: self::DECISION_ID, agendaItemId: self::agendaPointId(1)));
 
-        $tester = $this->command([self::agendaPoints(1)]);
-        $tester->execute([]);
+        $this->command([self::agendaPoints(1)])->execute([]);
 
-        $decision = $this->em->find(Decision::class, 'd0000000-0000-4000-8000-000000000001');
+        $decision = $this->em->find(Decision::class, self::DECISION_ID);
 
         self::assertSame(self::agendaPointId(1), $decision?->getAgendaPoint()?->getId());
     }
 
     public function testAgendaPointWithoutSyncedActivityIsKeptWithNullActivity(): void
     {
-        $this->seedDecisions(1);
-
-        $tester = $this->command([self::agendaPoints(1)]);
-        $tester->execute([]);
+        $this->command([self::agendaPoints(1)])->execute([]);
 
         $agendaPoint = $this->em->find(AgendaPoint::class, self::agendaPointId(1));
 
@@ -123,31 +88,8 @@ final class SyncAgendaPointCommandTest extends DatabaseTestCase
         self::assertSame(self::ACTIVITY_ID, $agendaPoint->getActivitySourceId());
     }
 
-    public function testAgendaPointIdsAreBatchedIntoChunksOfFifty(): void
+    public function testMaxStopsWithoutFurtherRequests(): void
     {
-        $this->seedDecisions(120);
-
-        $requests = [];
-        $tester = $this->command([[], [], []], $requests);
-        $tester->execute([]);
-
-        self::assertCount(3, $requests);
-        self::assertSame([50, 50, 20], array_map(
-            static fn(array $q): int => substr_count($q['$filter'], ',') + 1,
-            $requests,
-        ));
-        foreach ($requests as $query) {
-            self::assertStringContainsString('Id in (', $query['$filter']);
-            $idsStart = strpos($query['$filter'], 'Id in (');
-            self::assertNotFalse($idsStart);
-            self::assertStringNotContainsString("'", substr($query['$filter'], $idsStart));
-        }
-    }
-
-    public function testMaxStopsBothLoopsWithoutFurtherRequests(): void
-    {
-        $this->seedDecisions(120);
-
         $requests = [];
         $tester = $this->command([self::agendaPoints(5)], $requests);
         $tester->execute(['--max' => 2, '--top' => 5]);
@@ -159,8 +101,6 @@ final class SyncAgendaPointCommandTest extends DatabaseTestCase
 
     public function testApiErrorReturnsFailureAndImportsNothing(): void
     {
-        $this->seedDecisions(1);
-
         $tester = $this->command([new MockResponse('{}', ['http_code' => 500])]);
         $tester->execute([]);
 

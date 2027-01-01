@@ -23,7 +23,7 @@ final class SyncGovermentCaseCommandTest extends DatabaseTestCase
      */
     private function sync(array $cases, array &$requests = [], array $input = []): CommandTester
     {
-        $command = new SyncGovermentCaseCommand($this->apiProvider([$cases], $requests), $this->importerService());
+        $command = new SyncGovermentCaseCommand($this->resumableSync($this->apiProvider([$cases], $requests)), $this->importerService());
         $tester = new CommandTester($command);
         $tester->execute($input);
 
@@ -81,7 +81,7 @@ final class SyncGovermentCaseCommandTest extends DatabaseTestCase
 
     public function testApiFailureReturnsFailure(): void
     {
-        $command = new SyncGovermentCaseCommand($this->apiProvider([new \Symfony\Component\HttpClient\Response\MockResponse('', ['http_code' => 400])]), $this->importerService());
+        $command = new SyncGovermentCaseCommand($this->resumableSync($this->apiProvider([new \Symfony\Component\HttpClient\Response\MockResponse('', ['http_code' => 400])])), $this->importerService());
         $tester = new CommandTester($command);
         $tester->execute([]);
 

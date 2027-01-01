@@ -24,6 +24,9 @@ final class GovermentCaseFilter implements FilterInterface
         public readonly ?bool $completed = null,
         public readonly bool $withSkip = false,
         public readonly bool $expandDecisions = false,
+        private readonly ?\DateTimeImmutable $startedSince = null,
+        private readonly ?\DateTimeImmutable $modifiedSince = null,
+        private readonly ?int $skip = null,
     ) {}
 
     public function endpoint(): string
@@ -35,7 +38,10 @@ final class GovermentCaseFilter implements FilterInterface
     {
         return new ODataQueryBuilder()
             ->top($this->top)
+            ->skip($this->skip)
             ->orderBy($this->orderBy, $this->orderDirection)
+            ->onOrAfter(GovermentCaseField::Date, $this->startedSince)
+            ->onOrAfter(GovermentCaseField::ModifiedOn, $this->modifiedSince)
             ->expand(DecisionField::Endpoint, $this->expandDecisions)
             ->equalsBool(GovermentCaseField::Deleted, $this->includeDeleted ? null : false)
             ->equalsString(GovermentCaseField::Type, $this->type)

@@ -9,6 +9,8 @@ enum DecisionField: string
     case Endpoint = 'Besluit';
     case Id = 'Id';
     case AgendaItemId = 'Agendapunt_Id';
+    case AgendaItem = 'Agendapunt';
+    case CaseArray = 'Zaak';
     case Type = 'Soort';
     case Text = 'BesluitTekst';
     case Remark = 'Notitie';

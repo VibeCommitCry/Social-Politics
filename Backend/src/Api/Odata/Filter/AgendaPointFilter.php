@@ -21,6 +21,10 @@ final class AgendaPointFilter implements FilterInterface
         public readonly ?string $room = null,
         /** @var string[] */
         private readonly array $ids = [],
+        private readonly ?\DateTimeImmutable $activitySince = null,
+        private readonly ?\DateTimeImmutable $modifiedSince = null,
+        private readonly ?int $skip = null,
+        private readonly bool $oldestChangeFirst = false,
     ) {}
 
     public function endpoint(): string
@@ -32,7 +36,10 @@ final class AgendaPointFilter implements FilterInterface
     {
         return new ODataQueryBuilder()
             ->top($this->top)
-            ->orderByAsc(AgendaPointField::Id)
+            ->skip($this->skip)
+            ->orderByAsc($this->oldestChangeFirst ? AgendaPointField::ModifiedOn : AgendaPointField::Id)
+            ->onOrAfterVia([AgendaPointField::Activity, ActivityField::Date], $this->activitySince)
+            ->onOrAfter(AgendaPointField::ModifiedOn, $this->modifiedSince)
             ->equalsBool(AgendaPointField::Deleted, $this->includeDeleted ? null : false)
             ->equalsStringVia(AgendaPointField::Activity, ActivityField::Room, $this->room)
             ->inGuids(AgendaPointField::Id, $this->ids)

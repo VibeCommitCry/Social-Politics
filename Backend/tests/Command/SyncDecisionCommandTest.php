@@ -33,7 +33,7 @@ final class SyncDecisionCommandTest extends DatabaseTestCase
     {
         $requests = [];
         $command = new SyncDecisionCommand(
-            $this->apiProvider([self::decisions(2), self::decisions(1, 2)], $requests),
+            $this->resumableSync($this->apiProvider([self::decisions(2), self::decisions(1, 2)], $requests)),
             $this->importerService(),
         );
         $tester = new CommandTester($command);
@@ -50,7 +50,7 @@ final class SyncDecisionCommandTest extends DatabaseTestCase
     {
         $requests = [];
         $command = new SyncDecisionCommand(
-            $this->apiProvider([self::decisions(5), self::decisions(5, 5)], $requests),
+            $this->resumableSync($this->apiProvider([self::decisions(5), self::decisions(5, 5)], $requests)),
             $this->importerService(),
         );
         $tester = new CommandTester($command);
@@ -65,7 +65,7 @@ final class SyncDecisionCommandTest extends DatabaseTestCase
     {
         $requests = [];
         $command = new SyncDecisionCommand(
-            $this->apiProvider([self::decisions(2), []], $requests),
+            $this->resumableSync($this->apiProvider([self::decisions(2), []], $requests)),
             $this->importerService(),
         );
         $tester = new CommandTester($command);
@@ -82,7 +82,7 @@ final class SyncDecisionCommandTest extends DatabaseTestCase
     public function testWithoutSinceOptionThereIsNoDateCondition(): void
     {
         $requests = [];
-        $command = new SyncDecisionCommand($this->apiProvider([[]], $requests), $this->importerService());
+        $command = new SyncDecisionCommand($this->resumableSync($this->apiProvider([[]], $requests)), $this->importerService());
         new CommandTester($command)->execute([]);
 
         self::assertCount(1, $requests);
@@ -96,7 +96,7 @@ final class SyncDecisionCommandTest extends DatabaseTestCase
     public function testInvalidSinceOptionIsRejectedWithoutRequests(string $since): void
     {
         $requests = [];
-        $command = new SyncDecisionCommand($this->apiProvider([[]], $requests), $this->importerService());
+        $command = new SyncDecisionCommand($this->resumableSync($this->apiProvider([[]], $requests)), $this->importerService());
         $tester = new CommandTester($command);
         $tester->execute(['--since' => $since]);
 
@@ -108,7 +108,7 @@ final class SyncDecisionCommandTest extends DatabaseTestCase
     public function testApiErrorReturnsFailureAndImportsNothing(): void
     {
         $command = new SyncDecisionCommand(
-            $this->apiProvider([new \Symfony\Component\HttpClient\Response\MockResponse('{}', ['http_code' => 500])]),
+            $this->resumableSync($this->apiProvider([new \Symfony\Component\HttpClient\Response\MockResponse('{}', ['http_code' => 500])])),
             $this->importerService(),
         );
         $tester = new CommandTester($command);

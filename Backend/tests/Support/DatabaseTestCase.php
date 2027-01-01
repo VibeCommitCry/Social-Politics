@@ -19,8 +19,10 @@ use App\Repository\DecisionRepository;
 use App\Repository\FractionRepository;
 use App\Repository\GovermentCaseDecisionRepository;
 use App\Repository\GovermentCaseRepository;
+use App\Repository\SyncCursorRepository;
 use App\Repository\VoteRepository;
 use App\Service\ImporterService;
+use App\Service\ResumableSync;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -91,6 +93,14 @@ abstract class DatabaseTestCase extends KernelTestCase
         );
 
         return new ApiProvider($client);
+    }
+
+    protected function resumableSync(ApiProvider $apiProvider, string $parliamentStart = '2025-11-12'): ResumableSync
+    {
+        $cursors = $this->repository(\App\Entity\SyncCursor::class);
+        \assert($cursors instanceof SyncCursorRepository);
+
+        return new ResumableSync($apiProvider, $cursors, $parliamentStart);
     }
 
     protected function importerService(): ImporterService

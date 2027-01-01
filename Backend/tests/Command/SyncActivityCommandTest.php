@@ -6,7 +6,6 @@ namespace App\Tests\Command;
 
 use App\Command\SyncActivityCommand;
 use App\Entity\Activity;
-use App\Service\SyncService;
 use App\Tests\Support\DatabaseTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -43,8 +42,8 @@ final class SyncActivityCommandTest extends DatabaseTestCase
     private function command(array $responses, array &$requests = []): CommandTester
     {
         return new CommandTester(new SyncActivityCommand(
-            new \DateTimeImmutable('2026-01-01'),
-            new SyncService($this->apiProvider($responses, $requests), $this->importerService()),
+            $this->resumableSync($this->apiProvider($responses, $requests), '2026-01-01'),
+            $this->importerService(),
         ));
     }
 
@@ -64,17 +63,26 @@ final class SyncActivityCommandTest extends DatabaseTestCase
         $this->command([[]], $requests)->execute([]);
 
         self::assertCount(1, $requests);
-        self::assertStringContainsString('Datum ge 2026-01-01', $requests[0]['$filter']);
+        // Midnight in Amsterdam, sent as UTC.
+        self::assertStringContainsString('Datum ge 2025-12-31T23:00:00Z', $requests[0]['$filter']);
         self::assertStringContainsString("Kamer eq 'Tweede Kamer'", $requests[0]['$filter']);
     }
 
-    public function testSinceOptionOverridesInjectedDate(): void
+    public function testSinceOptionNarrowsTheRun(): void
+    {
+        $requests = [];
+        $this->command([[]], $requests)->execute(['--since' => '2026-06-01']);
+
+        self::assertStringContainsString('Datum ge 2026-0', $requests[0]['$filter']);
+        self::assertStringNotContainsString('2025-12-31', $requests[0]['$filter']);
+    }
+
+    public function testSinceOptionCannotReachBackBeforeTheParliament(): void
     {
         $requests = [];
         $this->command([[]], $requests)->execute(['--since' => '2025-06-01']);
 
-        self::assertStringContainsString('Datum ge 2025-0', $requests[0]['$filter']);
-        self::assertStringNotContainsString('2026-01-01', $requests[0]['$filter']);
+        self::assertStringContainsString('Datum ge 2025-12-31T23:00:00Z', $requests[0]['$filter']);
     }
 
     public function testMaxStopsWithoutFurtherRequests(): void

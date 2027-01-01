@@ -31,8 +31,16 @@ final class DecisionImporter implements ImporterInterface
         }
 
         $this->decisionRepository->saveDtoAsEntity($dto);
-        if ($dto->caseId !== null && $dto->id !== null) {
+        // The repository refuses a decision without an id.
+        \assert($dto->id !== null);
+
+        if ($dto->caseId !== null) {
             $this->caseDecisionRepository->link($dto->caseId, $dto->id);
+        }
+
+        // A case that is not synced yet gets the link when it arrives with its decisions.
+        foreach ($dto->linkedCaseIds as $caseId) {
+            $this->caseDecisionRepository->linkIfCaseExists($caseId, $dto->id);
         }
     }
 }
