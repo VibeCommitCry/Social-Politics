@@ -70,4 +70,23 @@ class FractionRepository extends ServiceEntityRepository implements ImportDtoInt
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Parties that stopped being active on or after the given date.
+     *
+     * @return list<Fraction>
+     */
+    public function findEndedSince(\DateTimeImmutable $since): array
+    {
+        return $this->createQueryBuilder('f')
+            ->where('f.deleted = false')
+            ->andWhere('f.activeUntil >= :since')
+            ->andWhere('f.activeUntil < :now')
+            ->setParameter('since', $since)
+            ->setParameter('now', new \DateTimeImmutable())
+            ->orderBy('f.activeUntil', 'DESC')
+            ->addOrderBy('f.nameNl', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }
