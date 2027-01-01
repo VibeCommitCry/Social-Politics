@@ -13,12 +13,11 @@ class FractionService
     ) {}
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<array{id: string, name: ?string, abbreviation: ?string, seats: ?int}>
      */
     public function getFractionsWithSeats(): array
     {
-        $d = $this->fractionRepository->findActive();
-        return [];
+        return $this->fractionRepository->findActive();
     }
 
 }

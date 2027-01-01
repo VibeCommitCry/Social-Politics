@@ -55,17 +55,18 @@ class FractionRepository extends ServiceEntityRepository implements ImportDtoInt
     }
 
     /**
-     * @return list<array{abbreviation: ?string, nameNl: ?string, nameEn: ?string, seatCount: ?int}>
+     * @return list<array{id: string, name: ?string, abbreviation: ?string, seats: ?int}>
      */
     public function findActive(): array
     {
         return $this->createQueryBuilder('f')
             ->where('f.deleted = false')
             ->andWhere('f.activeUntil IS NULL OR f.activeUntil >= :now')
-            ->andWhere('f.seatCount IS NOT NULL')
+            ->andWhere('f.seatCount > 0')
             ->setParameter('now', new \DateTimeImmutable())
             ->orderBy('f.seatCount', 'DESC')
-            ->select('f.abbreviation', 'f.nameNl', 'f.nameEn', 'f.seatCount')
+            ->addOrderBy('f.nameNl', 'ASC')
+            ->select('f.id', 'f.nameNl AS name', 'f.abbreviation', 'f.seatCount AS seats')
             ->getQuery()
             ->getResult();
     }

@@ -7,10 +7,6 @@ Paths are relative to `Backend/`.
 - **`app:sync:vote` keeps re-fetching the same decisions.** It takes all decision ids by `modifiedOn DESC` and stops at `--max` 500, so later decisions are never reached. `DecisionRepository::findIdsToCheck()` exists but the command does not use it.
 - **`app:sync:case` fetches only the first page by default.** `--skip` defaults to `false`, so pagination is off and at most one page (250) is synced, whatever `--max` says.
 
-## API
-
-- **`GET /fraction` is a stub.** It returns a placeholder message, and `FractionService::getFractionsWithSeats()` always returns `[]`.
-
 ## Data
 
 - **A renamed or merged party loses its vote history.** The API gives it a new `Fractie.Id`, so a query by fraction only returns votes from the new start date.
