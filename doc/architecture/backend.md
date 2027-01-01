@@ -2,7 +2,7 @@
 
 Symfony 8.1, Doctrine ORM 3, PHPUnit 13, in `Backend/`. All application code lives here. It syncs data from the Tweede Kamer OData API into MySQL and exposes it through a JSON API.
 
-Commands are in the [overview](overview.md#backend).
+Commands are in [commands.md](../commands.md).
 
 ## Sync pipeline
 
@@ -33,7 +33,3 @@ Entity mapping (Dutch name → class): Besluit → `Decision`, Stemming → `Vot
 - Repositories resolve foreign keys during import with `getReference()`, not `find()`. As a result, a missing parent row only surfaces at flush time as a DB foreign-key exception. Sync order therefore matters: fraction/case/decision must run before vote.
 - Keep the granular sync commands separate. `app:sync:all` only runs them in dependency order.
 - Sync scope assumes the Tweede Kamer only (`room: 'Tweede Kamer'` on the case filter).
-
-## Tests
-
-`tests/bootstrap.php` drops and recreates an empty test DB (`politiconnect_test`; Doctrine adds the `_test` suffix through `when@test`) before every run. No data is copied in, so each test seeds the entities it needs through the EntityManager.

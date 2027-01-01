@@ -17,4 +17,4 @@ Paths are relative to `Backend/`.
 
 ## Development
 
-- **Large sync runs leak memory** on the development laptop, so `--max` stays at 500 (reported earlier, not re-checked).
+- **Large sync runs leak memory** on the development laptop. Do not raise `--max` above 500.
