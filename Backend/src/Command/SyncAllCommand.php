@@ -30,8 +30,8 @@ class SyncAllCommand extends Command
             'app:sync:agendapoint', // agenda points referenced by the synced decisions
             'app:sync:decision',  // pulls remaining Besluit not attached to any Zaak
             'app:sync:case',      // pulls Zaak + linked Besluit
-            'app:sync:vote',      // depends on Besluit existing
-            'app:sync:fraction',      // pull fractie
+            'app:sync:fraction', // fractions referenced by the synced votes
+            'app:sync:vote',      // depends on Besluit and Fractie existing
         ];
 
         foreach ($order as $name) {

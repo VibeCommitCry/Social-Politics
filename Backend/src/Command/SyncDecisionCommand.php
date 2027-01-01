@@ -8,6 +8,8 @@ use App\Api\Odata\Filter\DecisionFilter;
 use App\Dto\DecisionDto;
 use App\Interface\OdataInterface;
 use App\Service\ImporterService;
+use DateTimeImmutable;
+use DateTimeZone;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -32,7 +34,7 @@ final class SyncDecisionCommand extends Command
         $this
             ->addOption('top', null, InputOption::VALUE_REQUIRED, 'Page size', 250)
             ->addOption('max', null, InputOption::VALUE_REQUIRED, 'Maximum total records to sync in this run', 500)
-            ->addOption('since', null, InputOption::VALUE_REQUIRED, 'Only sync records on or after this date (YYYY-MM-DD)', null);
+            ->addOption('since', null, InputOption::VALUE_REQUIRED, 'Only sync decisions modified on or after this date (YYYY-MM-DD)', null);
 
     }
 
@@ -40,9 +42,21 @@ final class SyncDecisionCommand extends Command
     {
         $max = $this->intOption($input, 'max') ?? 500;
 
+        $since = null;
+        $sinceOption = $input->getOption('since');
+        if (is_string($sinceOption)) {
+            $since = DateTimeImmutable::createFromFormat('!Y-m-d', $sinceOption, new DateTimeZone('Europe/Amsterdam'));
+            // The round trip rejects overflowing dates such as 2026-02-30.
+            if ($since === false || $since->format('Y-m-d') !== $sinceOption) {
+                $output->writeln('<error>--since must be a date in the format YYYY-MM-DD.</error>');
+                return Command::INVALID;
+            }
+        }
+
         $filter = new DecisionFilter(
             top: $this->intOption($input, 'top') ?? 250,
             withSkip: true,
+            modifiedSince: $since,
         );
 
         $importer = $this->importerService->importerForDto(self::DTOCLASS);
