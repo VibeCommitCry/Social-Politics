@@ -24,6 +24,14 @@ final class ODataQueryBuilder
         return $this;
     }
 
+    public function skip(?int $skip): self
+    {
+        if ($skip !== null) {
+            $this->params['$skip'] = $skip;
+        }
+        return $this;
+    }
+
     /**
      * @param BackedEnum|string|null $field null leaves $orderby unset
      */
@@ -107,9 +115,24 @@ final class ODataQueryBuilder
 
     public function onOrAfter(BackedEnum $field, ?DateTimeImmutable $value): self
     {
+        return $this->onOrAfterPath((string) $field->value, $value);
+    }
+
+    /**
+     * onOrAfter() on a field of a related record, e.g. Agendapunt/Activiteit/Datum.
+     *
+     * @param non-empty-list<BackedEnum> $path navigations followed by the field
+     */
+    public function onOrAfterVia(array $path, ?DateTimeImmutable $value): self
+    {
+        return $this->onOrAfterPath(implode('/', array_map(static fn(BackedEnum $part) => $part->value, $path)), $value);
+    }
+
+    private function onOrAfterPath(string $path, ?DateTimeImmutable $value): self
+    {
         if ($value !== null) {
             $utc = $value->setTimezone(new \DateTimeZone('UTC'));
-            $this->conditions[] = sprintf('%s ge %s', $field->value, $utc->format('Y-m-d\TH:i:s\Z'));
+            $this->conditions[] = sprintf('%s ge %s', $path, $utc->format('Y-m-d\TH:i:s\Z'));
         }
         return $this;
     }

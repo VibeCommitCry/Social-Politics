@@ -7,15 +7,17 @@ namespace App\Command;
 use App\Api\Odata\Filter\GovermentCaseFilter;
 use App\Dto\DecisionDto;
 use App\Dto\GovermentCaseDto;
-use App\Interface\OdataInterface;
+use App\Enum\GovermentCaseField;
 use App\Service\ImporterService;
+use App\Service\ResumableSync;
+use DateTimeImmutable;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'app:sync:case', description: 'Sync Zaak from the last year via OData')]
+#[AsCommand(name: 'app:sync:case', description: 'Sync Zaak of the current parliament via OData')]
 final class SyncGovermentCaseCommand extends Command
 {
     use ReadsIntOptions;
@@ -23,7 +25,7 @@ final class SyncGovermentCaseCommand extends Command
     private const CASECLASS = GovermentCaseDto::class;
     private const DECISIONCLASS = DecisionDto::class;
     public function __construct(
-        private OdataInterface $apiProvider,
+        private ResumableSync $sync,
         private ImporterService $importerService,
     ) {
         parent::__construct();
@@ -33,7 +35,7 @@ final class SyncGovermentCaseCommand extends Command
     {
         $this
             ->addOption('top', null, InputOption::VALUE_REQUIRED, 'Page size', 250)
-            ->addOption('skip', null, InputOption::VALUE_REQUIRED, 'With pagination', false)
+            ->addOption('skip', null, InputOption::VALUE_REQUIRED, 'Enable OData pagination offset skipping', true)
             ->addOption('max', null, InputOption::VALUE_REQUIRED, 'Maximum total records to sync in this run', 500);
     }
 
@@ -41,40 +43,38 @@ final class SyncGovermentCaseCommand extends Command
     {
         $max = $this->intOption($input, 'max') ?? 500;
 
-        $filter = new GovermentCaseFilter(
-            top: $this->intOption($input, 'top') ?? 250,
-            room: 'Tweede Kamer',
-            expandDecisions: true,
-            withSkip: (bool) $input->getOption('skip')
-        );
+        $top = $this->intOption($input, 'top') ?? 250;
 
         $caseImporter = $this->importerService->importerForDto(self::CASECLASS);
         $decisionImporter = $this->importerService->importerForDto(self::DECISIONCLASS);
 
         try {
-            $count = 0;
-            foreach ($this->apiProvider->search($filter) as $dto) {
-                $caseImporter->import($dto);
+            $count = $this->sync->run(
+                name: 'case',
+                filter: fn(?DateTimeImmutable $modifiedSince, int $skip) => new GovermentCaseFilter(
+                    top: $top,
+                    orderBy: GovermentCaseField::ModifiedOn->value,
+                    orderDirection: 'asc',
+                    room: 'Tweede Kamer',
+                    expandDecisions: true,
+                    startedSince: $this->sync->parliamentStart(),
+                    modifiedSince: $modifiedSince,
+                    skip: $skip,
+                ),
+                import: static function (GovermentCaseDto $dto) use ($caseImporter, $decisionImporter) {
+                    $caseImporter->import($dto);
 
-                if ($dto->decisions !== null) {
-                    foreach ($dto->decisions as $decision) {
+                    foreach ($dto->decisions ?? [] as $decision) {
                         $decision->caseId = $dto->id;
                         $decisionImporter->import($decision);
                     }
-                }
 
-
-                $count++;
-
-                if ($count % 250 === 0) {
-                    $output->writeln("Synced {$count} cases so far...");
-                }
-
-                if ($count >= $max) {
-                    $output->writeln("Reached max of {$max}, stopping.");
-                    break;
-                }
-            }
+                    return $dto->modifiedOn;
+                },
+                max: $max,
+                output: $output,
+                paginate: (bool) $input->getOption('skip'),
+            );
 
             $output->writeln("Zaak sync done. {$count} total.");
         } catch (\Throwable $e) {

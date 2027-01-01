@@ -57,23 +57,6 @@ final class DecisionRepository extends ServiceEntityRepository
     }
 
     /**
-     * Agenda point ids referenced by synced decisions that are not in the agenda point table yet.
-     *
-     * @return list<string>
-     */
-    public function findMissingAgendaPointIds(): array
-    {
-        /** @var list<array{agendaItemId: string}> $rows */
-        $rows = $this->getEntityManager()->createQuery(
-            'SELECT d.agendaItemId FROM ' . Decision::class . ' d'
-            . ' WHERE NOT EXISTS (SELECT 1 FROM ' . AgendaPoint::class . ' a WHERE a.id = d.agendaItemId)'
-            . ' GROUP BY d.agendaItemId ORDER BY MAX(d.modifiedOn) DESC'
-        )->getScalarResult();
-
-        return array_column($rows, 'agendaItemId');
-    }
-
-    /**
      * @return list<string>
      */
     public function findIds(?int $limit = null): array

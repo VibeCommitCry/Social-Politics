@@ -21,6 +21,9 @@ final class ActivityFilter implements FilterInterface
         private readonly ?\DateTimeImmutable $since = null,
         /** @var string[] */
         private readonly array $ids = [],
+        private readonly ?\DateTimeImmutable $modifiedSince = null,
+        private readonly ?int $skip = null,
+        private readonly bool $oldestChangeFirst = false,
     ) {}
 
     public function endpoint(): string
@@ -32,7 +35,9 @@ final class ActivityFilter implements FilterInterface
     {
         return new ODataQueryBuilder()
             ->top($this->top)
-            ->orderByAsc(ActivityField::Date)
+            ->skip($this->skip)
+            ->orderByAsc($this->oldestChangeFirst ? ActivityField::ModifiedOn : ActivityField::Date)
+            ->onOrAfter(ActivityField::ModifiedOn, $this->modifiedSince)
             ->onOrAfter(ActivityField::Date, $this->since)
             ->equalsBool(ActivityField::Deleted, $this->includeDeleted ? null : false)
             ->equalsString(ActivityField::Room, $this->room)

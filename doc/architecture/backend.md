@@ -27,6 +27,8 @@ Entity mapping (Dutch name → class): Besluit → `Decision`, Stemming → `Vot
 ## Rules and decisions (don't re-litigate)
 
 - **OData literals:** quote `Edm.String` values (`Afkorting eq 'VVD'`, escaping `'` as `''`), but leave `Edm.Guid` values unquoted (`Besluit_Id eq b37b…`). The live API rejects `GuidField eq 'guid'` with a type error. `in (...)` accepts both forms. This was verified against the live API on 2026-10-05.
+- **Only the current parliament is synced.** Activities, agenda points, decisions and cases are filtered on `PARLIAMENT_START` (decisions and agenda points through their activity's date). Parties and committees are all synced.
+- **Those four syncs resume** (`src/Service/ResumableSync.php`): records are read oldest change first and `sync_cursor` remembers the last `GewijzigdOp` reached, so `--max` limits a run, not what gets synced. Deleting the row makes the next runs start over.
 - **Sync all decisions**, including ones that aren't linked to a Zaak (procedural votes). Filtering on `caseId IS NOT NULL` belongs in the query/display layer, not in the sync.
 - **Sync all fractions**, including dissolved ones. Old votes reference them, so the only exclusion is the `Verwijderd` (deleted) flag.
 - `Vote.fractionSize` and `Vote.fractionName` are intentional **point-in-time snapshots** taken at vote time. They are not duplicates of the `Fraction` relation.

@@ -7,6 +7,7 @@ namespace App\Dto;
 use App\Interface\DtoInterface;
 use App\Enum\DecisionField;
 use App\Enum\DecisionStatus;
+use App\Enum\GovermentCaseField;
 use DateTimeImmutable;
 
 final class DecisionDto implements DtoInterface
@@ -25,6 +26,8 @@ final class DecisionDto implements DtoInterface
         public readonly ?DateTimeImmutable $modifiedOn = null,
         public readonly ?DateTimeImmutable $apiModifiedOn = null,
         public readonly ?bool $deleted = null,
+        /** @var list<string> cases the record itself names, when expanded */
+        public readonly array $linkedCaseIds = [],
     ) {}
 
     public static function fromArray(array $data, ?string $caseId = null): self
@@ -41,7 +44,24 @@ final class DecisionDto implements DtoInterface
             modifiedOn: self::toDate($data[DecisionField::ModifiedOn->value] ?? null),
             apiModifiedOn: self::toDate($data[DecisionField::ApiModifiedOn->value] ?? null),
             deleted: self::toBool($data[DecisionField::Deleted->value] ?? null),
+            linkedCaseIds: self::toIds($data[DecisionField::CaseArray->value] ?? null),
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function toIds(mixed $records): array
+    {
+        $ids = [];
+        foreach (is_array($records) ? $records : [] as $record) {
+            $id = is_array($record) ? self::toString($record[GovermentCaseField::Id->value] ?? null) : null;
+            if ($id !== null) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     private static function toStatus(mixed $value): ?DecisionStatus

@@ -37,6 +37,13 @@ final class GovermentCaseDecisionRepository extends ServiceEntityRepository
         $this->flush();
     }
 
+    public function linkIfCaseExists(string $caseId, string $decisionId): void
+    {
+        if ($this->getEntityManager()->find(GovermentCase::class, $caseId) !== null) {
+            $this->link($caseId, $decisionId);
+        }
+    }
+
     public function flush(): void
     {
         $this->getEntityManager()->flush();
